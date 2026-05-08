@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>The 51-Mile Shortcut — Panama Canal</title>
+<script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --ocean:#0b1d35;
+    --ocean-light:#0d2847;
+    --canal:#1666a8;
+    --lake:#1479b0;
+    --land:#1a3d25;
+    --land-dark:#112818;
+    --lock:#29b6d8;
+    --lock-bright:#4dd9f0;
+    --ship:#f0c040;
+    --text:#f0ece4;
+    --muted:#8a9aaa;
+    --accent:#e8a030;
+    --red:#e05540;
+  }
+  html{scroll-behavior:smooth}
+  body{
+    background:#09131f;
+    color:var(--text);
+    font-family:Georgia,'Times New Roman',serif;
+    overflow-x:hidden;
+  }
+
+  /* ── progress ── */
+  #progress{
+    position:fixed;top:0;left:0;height:2px;width:0;
+    background:linear-gradient(90deg,var(--accent),var(--lock-bright));
+    z-index:1000;transition:width .1s;
+  }
+
+  /* ── chapter nav ── */
+  #nav-dots{
+    position:fixed;right:18px;top:50%;transform:translateY(-50%);
+    z-index:999;display:flex;flex-direction:column;gap:10px;
+  }
+  .ndot{
+    width:7px;height:7px;border-radius:50%;
+    background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);
+    cursor:pointer;transition:all .3s;
+  }
+  .ndot.on{background:var(--accent);box-shadow:0 0 8px var(--accent);transform:scale(1.4)}
+  .ndot:hover{background:rgba(255,255,255,.5)}
+
+  /* ── HERO ── */
+  #hero{
+    min-height:100vh;display:flex;flex-direction:column;
+    justify-content:center;align-items:flex-start;
+    padding:80px 80px 60px;
+    position:relative;overflow:hidden;
+    background:linear-gradient(160deg,#07111e 0%,#0b1d35 60%,#0d2847 100%);
+  }
+  .hero-rule{width:40px;height:2px;background:var(--accent);margin-bottom:22px}
+  .hero-kicker{
+    font-family:'Segoe UI',sans-serif;font-size:11px;letter-spacing:3px;
+    text-transform:uppercase;color:var(--muted);margin-bottom:18px;
+  }
+  #hero h1{
+    font-size:clamp(38px,5.5vw,70px);font-weight:400;line-height:1.08;
+    letter-spacing:-1.5px;color:#f5f0e8;margin-bottom:28px;max-width:700px;
+  }
+  #hero h1 em{font-style:normal;color:var(--accent)}
+  .deck{
+    font-size:17px;line-height:1.75;color:rgba(240,236,228,.65);
+    max-width:560px;margin-bottom:48px;
+  }
+  .hero-stats{
+    display:flex;gap:36px;flex-wrap:wrap;
+    border-top:1px solid rgba(255,255,255,.1);
+    padding-top:32px;max-width:680px;
+  }
+  .hstat .val{
+    font-family:'Segoe UI',sans-serif;font-size:28px;font-weight:700;
+    color:var(--text);letter-spacing:-1px;
+  }
+  .hstat .lbl{font-size:11px;color:var(--muted);margin-top:3px;letter-spacing:.5px}
+  .scroll-cue{
+    position:absolute;bottom:36px;left:80px;
+    font-family:'Segoe UI',sans-serif;font-size:12px;color:var(--muted);
+    letter-spacing:2px;text-transform:uppercase;
+    display:flex;align-items:center;gap:10px;
+    animation:nudge 2.5s ease-in-out infinite;
+  }
+  @keyframes nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+  .scroll-cue svg{opacity:.5}
+
+  /* ── STORY LAYOUT ── */
+  #story{display:grid;grid-template-columns:430px 1fr;min-height:100vh}
+
+  /* MAP (sticky) */
+  #map-col{
+    position:sticky;top:0;height:100vh;
+    display:flex;flex-direction:column;
+    background:#08121e;
+    border-right:1px solid rgba(255,255,255,.06);
+  }
+  #canal-svg{width:100%;height:100%;flex:1}
+
+  /* info panel inside map */
+  #map-info{
+    padding:18px 24px;border-top:1px solid rgba(255,255,255,.07);
+    min-height:90px;
+    background:#07101a;
+  }
+  #info-section{
+    font-family:'Segoe UI',sans-serif;font-size:9px;letter-spacing:2.5px;
+    text-transform:uppercase;color:var(--accent);margin-bottom:5px;
+  }
+  #info-stat{font-size:22px;font-weight:700;color:var(--text);letter-spacing:-0.5px;margin-bottom:3px}
+  #info-desc{font-size:12px;color:var(--muted);line-height:1.5}
+
+  /* TEXT (scrolling) */
+  #text-col{padding:0}
+
+  .chapter{
+    min-height:100vh;padding:100px 64px 80px 56px;
+    display:flex;align-items:center;
+    border-bottom:1px solid rgba(255,255,255,.05);
+  }
+  .chap-inner{max-width:520px}
+  .chap-inner{opacity:0;transform:translateY(24px);transition:opacity .65s ease,transform .65s ease}
+  .chap-inner.vis{opacity:1;transform:translateY(0)}
+
+  .chap-tag{
+    font-family:'Segoe UI',sans-serif;font-size:9px;letter-spacing:3px;
+    text-transform:uppercase;color:var(--muted);margin-bottom:16px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .chap-tag::before{content:'';width:20px;height:1px;background:var(--muted)}
+
+  .chapter h2{
+    font-size:clamp(22px,2.4vw,32px);font-weight:400;line-height:1.25;
+    letter-spacing:-.5px;color:#f0ece4;margin-bottom:22px;
+  }
+  .chapter h2 strong{color:var(--accent);font-weight:400}
+  .chapter p{
+    font-size:15px;line-height:1.85;color:rgba(240,236,228,.62);
+    margin-bottom:20px;
+  }
+  .chapter p:last-child{margin-bottom:0}
+
+  .callout{
+    background:rgba(255,255,255,.04);border-left:3px solid var(--accent);
+    padding:16px 20px;border-radius:0 8px 8px 0;margin:22px 0;
+  }
+  .callout .cnum{font-size:28px;font-weight:700;color:var(--accent);letter-spacing:-1px;display:block}
+  .callout .clbl{font-size:12px;color:var(--muted);margin-top:3px}
+
+  .alert{
+    background:rgba(224,85,64,.08);border-left:3px solid var(--red);
+    padding:14px 18px;border-radius:0 8px 8px 0;margin:20px 0;
+    font-size:13px;color:rgba(240,100,80,.9);line-height:1.6;
+    font-family:'Segoe UI',sans-serif;
+  }
+
+  /* ── DATA SECTION ── */
+  #data-section{
+    background:#07101a;
+    border-top:1px solid rgba(255,255,255,.07);
+    padding:80px 80px 100px;
+  }
+  .section-hed{
+    font-size:11px;letter-spacing:3px;text-transform:uppercase;
+    color:var(--muted);margin-bottom:12px;
+    font-family:'Segoe UI',sans-serif;
+  }
+  .section-title{
+    font-size:clamp(24px,3vw,38px);font-weight:400;color:var(--text);
+    margin-bottom:12px;letter-spacing:-.5px;max-width:600px;line-height:1.2;
+  }
+  .section-sub{
+    font-size:14px;color:var(--muted);margin-bottom:56px;
+    max-width:560px;line-height:1.7;font-family:'Segoe UI',sans-serif;
+  }
+  .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .chart-box{
+    background:rgba(255,255,255,.03);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:12px;padding:24px 24px 16px;
+  }
+  .chart-box h3{
+    font-family:'Segoe UI',sans-serif;font-size:12px;font-weight:600;
+    color:rgba(255,255,255,.5);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;
+  }
+  .chart-box .chart-note{
+    font-family:'Segoe UI',sans-serif;font-size:11px;color:rgba(255,255,255,.25);
+    margin-bottom:14px;
+  }
+
+  /* ── ENDING ── */
+  #ending{
+    background:#07101a;padding:100px 80px;
+    border-top:1px solid rgba(255,255,255,.07);
+    text-align:center;
+  }
+  #ending .rule{width:32px;height:1px;background:var(--muted);margin:0 auto 28px}
+  #ending p{
+    font-size:15px;line-height:1.9;color:var(--muted);max-width:600px;margin:0 auto 48px;
+  }
+  .end-stats{display:flex;justify-content:center;gap:60px;flex-wrap:wrap}
+  .estat .eval{font-size:42px;font-weight:700;color:var(--text);letter-spacing:-2px;display:block}
+  .estat .elbl{font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:4px;display:block}
+
+  @media(max-width:900px){
+    #story{grid-template-columns:1fr}
+    #map-col{height:50vh;position:relative}
+    .chapter{padding:60px 32px}
+    #hero{padding:60px 32px}
+    .charts-grid{grid-template-columns:1fr}
+    #data-section{padding:60px 32px}
+  }
+
+  /* ── LOCK ANIMATION PANEL ── */
+  #lock-panel{
+    position:absolute;left:0;right:0;bottom:90px;
+    background:#040c17;
+    border-top:1.5px solid var(--lock);
+    z-index:10;
+    transform:translateY(110%);
+    transition:transform 0.55s cubic-bezier(0.4,0,0.2,1);
+    box-shadow:0 -8px 32px rgba(0,0,0,0.6);
+  }
+  #lock-panel.visible{transform:translateY(0)}
+  #lock-header{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:8px 14px 3px;
+  }
+  #lock-name{
+    font-family:'Segoe UI',sans-serif;font-size:9px;letter-spacing:2.5px;
+    text-transform:uppercase;color:var(--lock-bright);font-weight:600;
+  }
+  #lock-dir{
+    font-family:'Segoe UI',sans-serif;font-size:10px;color:var(--accent);font-weight:700;
+  }
+  #lock-chamber-label{
+    font-family:'Segoe UI',sans-serif;font-size:10px;color:var(--muted);
+  }
+  #lock-svg{display:block;width:100%}
+  #lock-status{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:5px 14px 7px;
+    border-top:1px solid rgba(255,255,255,0.06);
+    background:#030a13;
+  }
+  #lock-phase-text{
+    font-family:'Segoe UI',sans-serif;font-size:11px;color:var(--muted);
+    font-style:italic;
+  }
+  #lock-level-display{
+    font-family:'Segoe UI',sans-serif;font-size:15px;font-weight:700;
+    color:var(--lock-bright);letter-spacing:-0.5px;min-width:64px;text-align:right;
+  }
+  .ch-dot{
+    display:inline-block;width:6px;height:6px;border-radius:50%;
+    background:rgba(255,255,255,0.15);margin-right:5px;
+    transition:background 0.3s,box-shadow 0.3s;
+  }
+  .ch-dot.active{background:var(--lock-bright);box-shadow:0 0 6px var(--lock-bright)}
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<div id="nav-dots">
+  <div class="ndot on" title="Intro"></div>
+  <div class="ndot" title="Pacific Approach"></div>
+  <div class="ndot" title="Miraflores"></div>
+  <div class="ndot" title="Culebra Cut"></div>
+  <div class="ndot" title="Gatun Lake"></div>
+  <div class="ndot" title="Gatun Locks"></div>
+  <div class="ndot" title="Atlantic Exit"></div>
+  <div class="ndot" title="The Drought"></div>
+</div>
+
+<!-- ═══════════════ HERO ═══════════════ -->
+<section id="hero">
+  <div class="hero-rule"></div>
+  <div class="hero-kicker">Panama Canal · Interactive</div>
+  <h1>The <em>51-Mile</em> Shortcut<br>That Moves the World</h1>
+  <p class="deck">Every year, more than 14,000 ships make a journey through one of humanity's greatest engineering feats — spending 8 to 48 hours navigating a waterway that saves them nearly 8,000 miles. This is what they see.</p>
+  <div class="hero-stats">
+    <div class="hstat"><div class="val">14,000+</div><div class="lbl">Ships per year</div></div>
+    <div class="hstat"><div class="val">$4.4B</div><div class="lbl">Annual revenue</div></div>
+    <div class="hstat"><div class="val">8–10 hrs</div><div class="lbl">Average transit</div></div>
+    <div class="hstat"><div class="val">7,800 mi</div><div class="lbl">Saved vs. Cape Horn</div></div>
+    <div class="hstat"><div class="val">82 km</div><div class="lbl">Canal length</div></div>
+  </div>
+  <div class="scroll-cue">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+    Scroll to begin the journey
+  </div>
+</section>
+
+<!-- ═══════════════ STORY ═══════════════ -->
+<div id="story">
+
+<!-- ── MAP (sticky left) ── -->
+<div id="map-col">
+  <svg id="canal-svg" viewBox="0 0 430 700" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <linearGradient id="oceanTop" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#0b1d35"/>
+        <stop offset="100%" stop-color="#0d2340"/>
+      </linearGradient>
+      <linearGradient id="oceanBot" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#0d2340"/>
+        <stop offset="100%" stop-color="#0b1d35"/>
+      </linearGradient>
+      <linearGradient id="landGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#182e1e"/>
+        <stop offset="100%" stop-color="#112318"/>
+      </linearGradient>
+      <linearGradient id="lakeGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#1479b0"/>
+        <stop offset="100%" stop-color="#1060a0"/>
+      </linearGradient>
+      <filter id="glow">
+        <feGaussianBlur stdDeviation="3.5" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <filter id="sglow">
+        <feGaussianBlur stdDeviation="5" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <filter id="halo">
+        <feGaussianBlur stdDeviation="8" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <radialGradient id="shipGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#f0c040" stop-opacity="0.4"/>
+        <stop offset="100%" stop-color="#f0c040" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+
+    <!-- ─── BACKGROUND ─── -->
+    <rect width="430" height="700" fill="#09131f"/>
+
+    <!-- Caribbean Sea (top) -->
+    <rect x="0" y="0" width="430" height="68" fill="url(#oceanTop)"/>
+    <text x="215" y="35" text-anchor="middle" font-family="Georgia" font-size="11" fill="rgba(255,255,255,0.3)" letter-spacing="3" font-style="italic">CARIBBEAN SEA</text>
+    <!-- subtle wave lines -->
+    <path d="M30,50 Q60,46 90,50 Q120,54 150,50" stroke="rgba(255,255,255,0.07)" stroke-width="1" fill="none"/>
+    <path d="M180,55 Q220,51 260,55 Q300,59 340,55" stroke="rgba(255,255,255,0.05)" stroke-width="1" fill="none"/>
+
+    <!-- Pacific Ocean (bottom) -->
+    <rect x="0" y="632" width="430" height="68" fill="url(#oceanBot)"/>
+    <text x="215" y="663" text-anchor="middle" font-family="Georgia" font-size="11" fill="rgba(255,255,255,0.3)" letter-spacing="3" font-style="italic">PACIFIC OCEAN</text>
+    <path d="M40,648 Q80,644 120,648 Q160,652 200,648" stroke="rgba(255,255,255,0.07)" stroke-width="1" fill="none"/>
+    <path d="M220,655 Q265,651 310,655" stroke="rgba(255,255,255,0.05)" stroke-width="1" fill="none"/>
+
+    <!-- ─── LAND ─── -->
+    <!-- Land is everything outside the canal corridor + lake -->
+    <!-- Left land strip (y=68 to y=632, x=0 to canal_left) -->
+    <!-- Right land strip (y=68 to y=632, x=canal_right to 430) -->
+
+    <!-- Canal corridor from canal left=178 to canal right=252 -->
+    <!-- Gatun Lake: y=218 to y=412, x=52 to x=392 -->
+
+    <!-- LEFT LAND (west of canal) -->
+    <path fill="url(#landGrad)" d="
+      M 0,68
+      L 178,68
+      L 178,218
+      L 52,232
+      L 48,395
+      L 178,412
+      L 178,632
+      L 0,632
+      Z
+    "/>
+
+    <!-- RIGHT LAND (east of canal) -->
+    <path fill="url(#landGrad)" d="
+      M 430,68
+      L 252,68
+      L 252,218
+      L 385,232
+      L 392,395
+      L 252,412
+      L 252,632
+      L 430,632
+      Z
+    "/>
+
+    <!-- Land texture overlay (subtle darker areas) -->
+    <path fill="rgba(0,0,0,0.15)" d="M 0,68 L 160,68 L 160,218 L 52,232 L 48,300 L 0,300 Z"/>
+    <path fill="rgba(0,0,0,0.1)" d="M 430,68 L 265,68 L 265,218 L 385,232 L 392,310 L 430,310 Z"/>
+    <path fill="rgba(0,0,0,0.12)" d="M 0,400 L 48,395 L 178,412 L 178,632 L 0,632 Z"/>
+    <path fill="rgba(0,0,0,0.08)" d="M 430,400 L 392,395 L 252,412 L 252,632 L 430,632 Z"/>
+
+    <!-- Land labels (mountain icons suggestion) -->
+    <text x="80" y="340" text-anchor="middle" font-family="Georgia" font-size="9" fill="rgba(255,255,255,0.18)" font-style="italic">Panama</text>
+    <text x="370" y="340" text-anchor="middle" font-family="Georgia" font-size="9" fill="rgba(255,255,255,0.18)" font-style="italic">Panama</text>
+
+    <!-- ─── GATUN LAKE ─── -->
+    <!-- Main lake body (the open water area between the land) -->
+    <path fill="url(#lakeGrad)" opacity="0.9" d="
+      M 178,218
+      L 52,232
+      C 44,260 42,290 44,320
+      C 44,350 46,375 48,395
+      L 178,412
+      L 178,218 Z
+    "/>
+    <path fill="url(#lakeGrad)" opacity="0.9" d="
+      M 252,218
+      L 385,232
+      C 392,260 394,290 392,320
+      C 392,350 390,375 392,395
+      L 252,412
+      L 252,218 Z
+    "/>
+    <!-- Main canal path through lake (water between left/right banks) -->
+    <rect x="178" y="68" width="74" height="564" fill="#1260a8" opacity="0.85"/>
+
+    <!-- Slightly lighter canal water -->
+    <rect x="185" y="68" width="60" height="564" fill="#1470b8" opacity="0.5"/>
+
+    <!-- Gatun Lake central body (wider portion) -->
+    <rect x="52" y="232" width="326" height="163" fill="url(#lakeGrad)" opacity="0.85"/>
+
+    <!-- Lake shoreline texture -->
+    <path d="M 52,232 C 70,225 100,220 130,222 C 160,224 178,218 178,218" stroke="rgba(255,255,255,0.12)" stroke-width="1" fill="none"/>
+    <path d="M 385,232 C 365,225 340,218 310,220 C 280,222 252,218 252,218" stroke="rgba(255,255,255,0.12)" stroke-width="1" fill="none"/>
+    <path d="M 48,395 C 70,400 110,408 140,410 C 160,411 178,412 178,412" stroke="rgba(255,255,255,0.1)" stroke-width="1" fill="none"/>
+    <path d="M 392,395 C 370,400 330,408 300,410 C 280,411 252,412 252,412" stroke="rgba(255,255,255,0.1)" stroke-width="1" fill="none"/>
+
+    <!-- Lake sheen -->
+    <ellipse cx="215" cy="315" rx="160" ry="90" fill="rgba(255,255,255,0.03)"/>
+
+    <!-- ─── LOCKS ─── -->
+    <!-- Gatun Locks (top, 3 chambers) -->
+    <g id="lock-gatun">
+      <rect x="178" y="88"  width="74" height="22" fill="#1e2e40"/>
+      <rect x="178" y="88"  width="74" height="22" fill="none" stroke="var(--lock)" stroke-width="1.5"/>
+      <rect x="178" y="116" width="74" height="22" fill="#1e2e40"/>
+      <rect x="178" y="116" width="74" height="22" fill="none" stroke="var(--lock)" stroke-width="1.5"/>
+      <rect x="178" y="144" width="74" height="22" fill="#1e2e40"/>
+      <rect x="178" y="144" width="74" height="22" fill="none" stroke="var(--lock)" stroke-width="1.5"/>
+      <!-- gate lines -->
+      <line x1="178" y1="99"  x2="252" y2="99"  stroke="var(--lock)" stroke-width=".7" opacity=".5"/>
+      <line x1="178" y1="127" x2="252" y2="127" stroke="var(--lock)" stroke-width=".7" opacity=".5"/>
+      <line x1="178" y1="155" x2="252" y2="155" stroke="var(--lock)" stroke-width=".7" opacity=".5"/>
+    </g>
+
+    <!-- Miraflores Locks (bottom, 2 chambers) -->
+    <g id="lock-miraflores">
+      <rect x="178" y="558" width="74" height="24" fill="#1e2e40"/>
+      <rect x="178" y="558" width="74" height="24" fill="none" stroke="var(--lock)" stroke-width="1.5"/>
+      <rect x="178" y="590" width="74" height="24" fill="#1e2e40"/>
+      <rect x="178" y="590" width="74" height="24" fill="none" stroke="var(--lock)" stroke-width="1.5"/>
+      <line x1="178" y1="570" x2="252" y2="570" stroke="var(--lock)" stroke-width=".7" opacity=".5"/>
+      <line x1="178" y1="602" x2="252" y2="602" stroke="var(--lock)" stroke-width=".7" opacity=".5"/>
+    </g>
+
+    <!-- Pedro Miguel Lock (1 chamber) -->
+    <g id="lock-pedro">
+      <rect x="178" y="494" width="74" height="22" fill="#1e2e40"/>
+      <rect x="178" y="494" width="74" height="22" fill="none" stroke="var(--lock)" stroke-width="1.5"/>
+      <line x1="178" y1="505" x2="252" y2="505" stroke="var(--lock)" stroke-width=".7" opacity=".5"/>
+    </g>
+
+    <!-- ─── ELEVATION MARKERS ─── -->
+    <!-- Altitude markers on the right side -->
+    <line x1="258" y1="218" x2="268" y2="218" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>
+    <text x="272" y="222" font-family="'Segoe UI',sans-serif" font-size="8" fill="rgba(255,255,255,0.35)">26m</text>
+    <line x1="258" y1="412" x2="268" y2="412" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+    <text x="272" y="416" font-family="'Segoe UI',sans-serif" font-size="8" fill="rgba(255,255,255,0.25)">26m</text>
+    <line x1="258" y1="68"  x2="268" y2="68"  stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+    <text x="272" y="72"  font-family="'Segoe UI',sans-serif" font-size="8" fill="rgba(255,255,255,0.25)">0m</text>
+    <line x1="258" y1="632" x2="268" y2="632" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+    <text x="272" y="636" font-family="'Segoe UI',sans-serif" font-size="8" fill="rgba(255,255,255,0.25)">0m</text>
+
+    <!-- ─── LABELS ─── -->
+    <!-- Colón / Atlantic -->
+    <circle cx="215" cy="74" r="3" fill="white" opacity=".5"/>
+    <text x="158" y="78" font-family="'Segoe UI',sans-serif" font-size="9" fill="rgba(255,255,255,0.4)">Colón</text>
+
+    <!-- Gatun Locks label -->
+    <text x="130" y="132" font-family="'Segoe UI',sans-serif" font-size="9" fill="rgba(255,255,255,0.5)" text-anchor="end">Gatun Locks</text>
+    <line x1="132" y1="130" x2="178" y2="125" stroke="rgba(255,255,255,0.2)" stroke-width=".8"/>
+
+    <!-- Gatun Lake label -->
+    <text x="215" y="310" font-family="Georgia" font-size="13" fill="rgba(255,255,255,0.3)" text-anchor="middle" font-style="italic">Gatun Lake</text>
+    <text x="215" y="326" font-family="'Segoe UI',sans-serif" font-size="9" fill="rgba(255,255,255,0.18)" text-anchor="middle">425 km²</text>
+
+    <!-- Culebra Cut label -->
+    <text x="130" y="462" font-family="'Segoe UI',sans-serif" font-size="9" fill="rgba(255,255,255,0.5)" text-anchor="end">Culebra Cut</text>
+    <line x1="132" y1="460" x2="178" y2="458" stroke="rgba(255,255,255,0.2)" stroke-width=".8"/>
+
+    <!-- Pedro Miguel label -->
+    <text x="130" y="507" font-family="'Segoe UI',sans-serif" font-size="9" fill="rgba(255,255,255,0.5)" text-anchor="end">Pedro Miguel</text>
+    <line x1="132" y1="505" x2="178" y2="505" stroke="rgba(255,255,255,0.2)" stroke-width=".8"/>
+
+    <!-- Miraflores label -->
+    <text x="130" y="576" font-family="'Segoe UI',sans-serif" font-size="9" fill="rgba(255,255,255,0.5)" text-anchor="end">Miraflores</text>
+    <line x1="132" y1="574" x2="178" y2="572" stroke="rgba(255,255,255,0.2)" stroke-width=".8"/>
+
+    <!-- Balboa / Pacific -->
+    <circle cx="215" cy="628" r="3" fill="white" opacity=".5"/>
+    <text x="156" y="628" font-family="'Segoe UI',sans-serif" font-size="9" fill="rgba(255,255,255,0.4)" text-anchor="end">Balboa</text>
+
+    <!-- North arrow -->
+    <g transform="translate(400,650)">
+      <circle cx="0" cy="0" r="14" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+      <polygon points="0,-10 3,2 0,0 -3,2" fill="white" opacity=".7"/>
+      <text x="0" y="7" text-anchor="middle" font-family="'Segoe UI',sans-serif" font-size="8" fill="rgba(255,255,255,0.5)">N</text>
+    </g>
+
+    <!-- ─── HIGHLIGHT RING (current section) ─── -->
+    <circle id="highlight-ring" cx="215" cy="628" r="18"
+      fill="none" stroke="var(--accent)" stroke-width="1.5"
+      stroke-dasharray="4 3" opacity="0">
+      <animateTransform attributeName="transform" type="rotate"
+        from="0 215 628" to="360 215 628" dur="8s" repeatCount="indefinite"/>
+    </circle>
+    <circle id="highlight-dot" cx="215" cy="628" r="6" fill="rgba(240,192,64,0.2)" opacity="0"/>
+
+    <!-- ─── SHIP ─── -->
+    <!-- Glow halo behind ship -->
+    <circle id="ship-glow" cx="215" cy="628" r="20" fill="url(#shipGlow)" opacity="0.8"/>
+    <!-- Ship body -->
+    <g id="ship-group" transform="translate(215,628)">
+      <!-- Ship silhouette (top-down view) -->
+      <ellipse cx="0" cy="0" rx="7" ry="18" fill="var(--ship)" filter="url(#glow)"/>
+      <polygon points="0,-20 5,-14 -5,-14" fill="var(--ship)" filter="url(#glow)"/>
+      <!-- Bridge structure -->
+      <rect x="-3" y="-4" width="6" height="8" rx="1" fill="#c8980a"/>
+      <!-- Wake lines -->
+      <path d="M -6,12 Q -10,18 -7,24" stroke="rgba(255,255,255,0.3)" stroke-width="1" fill="none"/>
+      <path d="M  6,12 Q  10,18  7,24" stroke="rgba(255,255,255,0.3)" stroke-width="1" fill="none"/>
+    </g>
+
+    <!-- ─── ACTIVE SECTION HIGHLIGHT OVERLAY ─── -->
+    <rect id="hl-gatun-locks" x="175" y="85" width="80" height="85"
+      fill="none" stroke="var(--accent)" stroke-width="1.5" rx="3" opacity="0"/>
+    <rect id="hl-lake" x="45" y="215" width="340" height="200"
+      fill="rgba(240,192,64,0.05)" stroke="var(--accent)" stroke-width="1" rx="4" opacity="0"/>
+    <rect id="hl-culebra" x="175" y="410" width="80" height="85"
+      fill="rgba(240,192,64,0.05)" stroke="var(--accent)" stroke-width="1.5" rx="3" opacity="0"/>
+    <rect id="hl-pedro" x="175" y="490" width="80" height="27"
+      fill="none" stroke="var(--accent)" stroke-width="1.5" rx="3" opacity="0"/>
+    <rect id="hl-miraflores" x="175" y="555" width="80" height="63"
+      fill="none" stroke="var(--accent)" stroke-width="1.5" rx="3" opacity="0"/>
+
+    <!-- Journey line (faint preview of full route) -->
+    <line x1="215" y1="68" x2="215" y2="632" stroke="rgba(255,255,255,0.06)" stroke-width="1" stroke-dasharray="4 5"/>
+
+    <!-- Drought overlay (hidden initially) -->
+    <rect id="drought-overlay" x="0" y="0" width="430" height="700"
+      fill="rgba(180,60,30,0.0)" opacity="0" style="pointer-events:none"/>
+    <rect id="drought-lake" x="45" y="260" width="340" height="100"
+      fill="url(#landGrad)" opacity="0"/>
+    <text id="drought-label" x="215" y="320" text-anchor="middle"
+      font-family="'Segoe UI',sans-serif" font-size="12" fill="var(--red)"
+      opacity="0" font-weight="700">WATER LEVEL CRITICAL</text>
+
+  </svg>
+
+  <!-- ═══ LOCK ANIMATION PANEL ═══ -->
+  <div id="lock-panel">
+    <div id="lock-header">
+      <div>
+        <div id="lock-name">MIRAFLORES LOCKS</div>
+      </div>
+      <div id="lock-chamber-label">Chamber 1 of 2</div>
+      <div id="lock-dir">↑ Ascending</div>
+    </div>
+
+    <!-- Cross-section SVG animation -->
+    <svg id="lock-svg" viewBox="0 0 430 128" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+      <!-- Background -->
+      <rect width="430" height="128" fill="#040c17"/>
+      <!-- Canal empty space (dark water/chamber interior) -->
+      <rect x="32" y="0" width="366" height="112" fill="#080f1c"/>
+
+      <!-- WATER (animated fill) -->
+      <rect id="lk-water" x="32" y="82" width="366" height="30" fill="#1479b0" opacity="0.92"/>
+      <!-- Water surface shimmer -->
+      <rect id="lk-shine" x="32" y="82" width="366" height="2.5" fill="rgba(100,200,255,0.25)"/>
+      <!-- Water highlight ripples (static) -->
+      <line id="lk-rip1" x1="70"  y1="82" x2="120" y2="82" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+      <line id="lk-rip2" x1="180" y1="82" x2="240" y2="82" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+      <line id="lk-rip3" x1="300" y1="82" x2="370" y2="82" stroke="rgba(255,255,255,0.1)"  stroke-width="1"/>
+
+      <!-- Chamber floor -->
+      <rect x="30" y="112" width="370" height="16" fill="#131e10" rx="1"/>
+      <line x1="32" y1="112" x2="398" y2="112" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+
+      <!-- LEFT WALL (rear side) -->
+      <rect x="0"   y="0" width="34" height="128" fill="#182030"/>
+      <rect x="30"  y="0" width="4"  height="128" fill="#222e42"/>
+      <!-- Stone texture lines -->
+      <line x1="4" y1="22"  x2="28" y2="22"  stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+      <line x1="4" y1="44"  x2="28" y2="44"  stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+      <line x1="4" y1="66"  x2="28" y2="66"  stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+      <line x1="4" y1="88"  x2="28" y2="88"  stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+
+      <!-- RIGHT WALL (front side) -->
+      <rect x="396" y="0" width="34" height="128" fill="#182030"/>
+      <rect x="396" y="0" width="4"  height="128" fill="#222e42"/>
+      <line x1="400" y1="22"  x2="425" y2="22"  stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+      <line x1="400" y1="44"  x2="425" y2="44"  stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+      <line x1="400" y1="66"  x2="425" y2="66"  stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+      <line x1="400" y1="88"  x2="425" y2="88"  stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+
+      <!-- MULA TRACKS (top + bottom rails along wall tops) -->
+      <rect x="32" y="0" width="366" height="7"   fill="#0e1820"/>
+      <rect x="32" y="105" width="366" height="7" fill="#0e1820"/>
+      <line x1="34" y1="3.5"   x2="396" y2="3.5"   stroke="#2a3d52" stroke-width="2"/>
+      <line x1="34" y1="108.5" x2="396" y2="108.5" stroke="#2a3d52" stroke-width="2"/>
+      <!-- Sleepers -->
+      <line x1="80"  y1="0" x2="80"  y2="7" stroke="#192430" stroke-width="4"/>
+      <line x1="150" y1="0" x2="150" y2="7" stroke="#192430" stroke-width="4"/>
+      <line x1="220" y1="0" x2="220" y2="7" stroke="#192430" stroke-width="4"/>
+      <line x1="290" y1="0" x2="290" y2="7" stroke="#192430" stroke-width="4"/>
+      <line x1="360" y1="0" x2="360" y2="7" stroke="#192430" stroke-width="4"/>
+      <line x1="80"  y1="105" x2="80"  y2="112" stroke="#192430" stroke-width="4"/>
+      <line x1="150" y1="105" x2="150" y2="112" stroke="#192430" stroke-width="4"/>
+      <line x1="220" y1="105" x2="220" y2="112" stroke="#192430" stroke-width="4"/>
+      <line x1="290" y1="105" x2="290" y2="112" stroke="#192430" stroke-width="4"/>
+      <line x1="360" y1="105" x2="360" y2="112" stroke="#192430" stroke-width="4"/>
+
+      <!-- REAR GATE (at x≈34, slides into left wall when open) -->
+      <g id="lk-gate-rear" transform="translate(0,0)">
+        <rect x="30" y="6" width="6" height="106" fill="#2d4a6e" stroke="#3d6aae" stroke-width="1" rx="1"/>
+        <!-- Hinge circles -->
+        <circle cx="33" cy="28"  r="2.5" fill="#4d8abe" opacity="0.8"/>
+        <circle cx="33" cy="56"  r="2.5" fill="#4d8abe" opacity="0.8"/>
+        <circle cx="33" cy="84"  r="2.5" fill="#4d8abe" opacity="0.8"/>
+        <!-- Seal line (water side) -->
+        <line x1="36" y1="6" x2="36" y2="112" stroke="rgba(77,217,240,0.35)" stroke-width="1.2"/>
+      </g>
+
+      <!-- FRONT GATE (at x≈394, slides into right wall when open) -->
+      <g id="lk-gate-front" transform="translate(0,0)">
+        <rect x="394" y="6" width="6" height="106" fill="#2d4a6e" stroke="#3d6aae" stroke-width="1" rx="1"/>
+        <circle cx="397" cy="28"  r="2.5" fill="#4d8abe" opacity="0.8"/>
+        <circle cx="397" cy="56"  r="2.5" fill="#4d8abe" opacity="0.8"/>
+        <circle cx="397" cy="84"  r="2.5" fill="#4d8abe" opacity="0.8"/>
+        <line x1="394" y1="6" x2="394" y2="112" stroke="rgba(77,217,240,0.35)" stroke-width="1.2"/>
+      </g>
+
+      <!-- SHIP GROUP — hull bottom drawn at local y=0, positioned via transform -->
+      <!-- transform="translate(shipX, waterSurfaceY)" -->
+      <g id="lk-ship" transform="translate(-420, 82)">
+        <!-- Hull (bottom at y=0 local) -->
+        <polygon points="42,-34 272,-34 292,-20 292,0 42,0 22,-20"
+          fill="#3c4a5c" stroke="#4e5e70" stroke-width="0.8"/>
+        <!-- Hull plating lines -->
+        <line x1="42" y1="-18" x2="272" y2="-18" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+        <line x1="42" y1="-9"  x2="272" y2="-9"  stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+        <!-- Waterline stripe (anti-fouling paint) -->
+        <rect x="22" y="-5" width="270" height="5" fill="#2a4060" rx="0"/>
+        <!-- Container stacks (body) -->
+        <rect x="50"  y="-52" width="22" height="18" rx="1" fill="#4a6050" opacity="0.7"/>
+        <rect x="75"  y="-48" width="22" height="14" rx="1" fill="#5a4a40" opacity="0.7"/>
+        <rect x="100" y="-50" width="22" height="16" rx="1" fill="#405060" opacity="0.7"/>
+        <rect x="125" y="-44" width="22" height="10" rx="1" fill="#504060" opacity="0.6"/>
+        <rect x="150" y="-52" width="22" height="18" rx="1" fill="#405050" opacity="0.7"/>
+        <!-- Superstructure / bridge -->
+        <rect x="188" y="-56" width="58" height="22" rx="2" fill="#545f70" stroke="#626e80" stroke-width="0.6"/>
+        <!-- Bridge windows -->
+        <rect x="194" y="-52" width="7"  height="5" rx="1" fill="#7ab0d8" opacity="0.55"/>
+        <rect x="205" y="-52" width="7"  height="5" rx="1" fill="#7ab0d8" opacity="0.55"/>
+        <rect x="216" y="-52" width="7"  height="5" rx="1" fill="#7ab0d8" opacity="0.55"/>
+        <rect x="228" y="-52" width="7"  height="5" rx="1" fill="#7ab0d8" opacity="0.55"/>
+        <rect x="239" y="-52" width="7"  height="5" rx="1" fill="#7ab0d8" opacity="0.55"/>
+        <!-- Funnel -->
+        <rect x="202" y="-70" width="14" height="16" rx="2" fill="#282e3a" stroke="#363e4e" stroke-width="0.5"/>
+        <!-- Smoke puffs -->
+        <ellipse cx="209" cy="-76" rx="6"  ry="4"  fill="rgba(180,180,180,0.12)"/>
+        <ellipse cx="207" cy="-84" rx="8"  ry="5"  fill="rgba(180,180,180,0.08)"/>
+        <ellipse cx="210" cy="-92" rx="10" ry="6"  fill="rgba(180,180,180,0.05)"/>
+        <!-- Mula cables -->
+        <line x1="35"  y1="-20" x2="-10" y2="6"  stroke="rgba(255,255,255,0.18)" stroke-width="1.2" stroke-dasharray="4,3"/>
+        <line x1="275" y1="-20" x2="320" y2="6"  stroke="rgba(255,255,255,0.18)" stroke-width="1.2" stroke-dasharray="4,3"/>
+        <!-- Bow wake -->
+        <line x1="20" y1="-2" x2="0"  y2="3"  stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
+        <line x1="20" y1="0"  x2="-5" y2="6"  stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+        <!-- Stern wake -->
+        <line x1="294" y1="-2" x2="314" y2="3"  stroke="rgba(255,255,255,0.18)" stroke-width="1.2"/>
+      </g>
+
+      <!-- MULA LOCOMOTIVES (stay on tracks, follow ship via JS) -->
+      <g id="lk-mula-t1" transform="translate(100,0)">
+        <rect x="0" y="1.5" width="32" height="6" rx="1" fill="#3a4e66" stroke="#4a5e76" stroke-width="0.5"/>
+        <rect x="5" y="-2"  width="10" height="5"  rx="1" fill="#4e6080"/>
+        <circle cx="9"  cy="8" r="2.2" fill="#1e2c3a"/>
+        <circle cx="23" cy="8" r="2.2" fill="#1e2c3a"/>
+      </g>
+      <g id="lk-mula-t2" transform="translate(260,0)">
+        <rect x="0" y="1.5" width="32" height="6" rx="1" fill="#3a4e66" stroke="#4a5e76" stroke-width="0.5"/>
+        <rect x="5" y="-2"  width="10" height="5"  rx="1" fill="#4e6080"/>
+        <circle cx="9"  cy="8" r="2.2" fill="#1e2c3a"/>
+        <circle cx="23" cy="8" r="2.2" fill="#1e2c3a"/>
+      </g>
+      <g id="lk-mula-b1" transform="translate(90,105)">
+        <rect x="0" y="1" width="32" height="6" rx="1" fill="#3a4e66" stroke="#4a5e76" stroke-width="0.5"/>
+        <rect x="5" y="-2" width="10" height="4"  rx="1" fill="#4e6080"/>
+        <circle cx="9"  cy="7" r="2.2" fill="#1e2c3a"/>
+        <circle cx="23" cy="7" r="2.2" fill="#1e2c3a"/>
+      </g>
+      <g id="lk-mula-b2" transform="translate(255,105)">
+        <rect x="0" y="1" width="32" height="6" rx="1" fill="#3a4e66" stroke="#4a5e76" stroke-width="0.5"/>
+        <rect x="5" y="-2" width="10" height="4"  rx="1" fill="#4e6080"/>
+        <circle cx="9"  cy="7" r="2.2" fill="#1e2c3a"/>
+        <circle cx="23" cy="7" r="2.2" fill="#1e2c3a"/>
+      </g>
+
+      <!-- WATER LEVEL INDICATOR -->
+      <line id="lk-level-line" x1="396" y1="82" x2="416" y2="82"
+        stroke="rgba(255,255,255,0.4)" stroke-width="1"/>
+      <text id="lk-level-text" x="418" y="85"
+        font-family="'Segoe UI',sans-serif" font-size="8" fill="rgba(255,255,255,0.45)">SEA</text>
+
+      <!-- BUBBLES (rising water) — hidden by default -->
+      <g id="lk-bubbles" style="opacity:0;transition:opacity 0.4s">
+        <circle cx="80"  cy="100" r="2.2" fill="rgba(200,240,255,0.25)">
+          <animate attributeName="cy" values="112;50;112" dur="2.1s" repeatCount="indefinite" begin="0s"/>
+          <animate attributeName="opacity" values="0;0.7;0" dur="2.1s" repeatCount="indefinite" begin="0s"/>
+        </circle>
+        <circle cx="150" cy="100" r="1.6" fill="rgba(200,240,255,0.2)">
+          <animate attributeName="cy" values="112;45;112" dur="1.8s" repeatCount="indefinite" begin="0.3s"/>
+          <animate attributeName="opacity" values="0;0.6;0" dur="1.8s" repeatCount="indefinite" begin="0.3s"/>
+        </circle>
+        <circle cx="220" cy="100" r="2.5" fill="rgba(200,240,255,0.22)">
+          <animate attributeName="cy" values="112;55;112" dur="2.3s" repeatCount="indefinite" begin="0.6s"/>
+          <animate attributeName="opacity" values="0;0.7;0" dur="2.3s" repeatCount="indefinite" begin="0.6s"/>
+        </circle>
+        <circle cx="295" cy="100" r="1.8" fill="rgba(200,240,255,0.18)">
+          <animate attributeName="cy" values="112;48;112" dur="2.0s" repeatCount="indefinite" begin="0.1s"/>
+          <animate attributeName="opacity" values="0;0.6;0" dur="2.0s" repeatCount="indefinite" begin="0.1s"/>
+        </circle>
+        <circle cx="365" cy="100" r="2.0" fill="rgba(200,240,255,0.22)">
+          <animate attributeName="cy" values="112;52;112" dur="1.9s" repeatCount="indefinite" begin="0.5s"/>
+          <animate attributeName="opacity" values="0;0.65;0" dur="1.9s" repeatCount="indefinite" begin="0.5s"/>
+        </circle>
+      </g>
+
+      <!-- DRAIN SWIRL (descending water) — hidden by default -->
+      <g id="lk-drain" style="opacity:0;transition:opacity 0.4s">
+        <circle cx="215" cy="108" r="9" fill="none" stroke="rgba(100,200,255,0.3)" stroke-width="1.5" stroke-dasharray="5,4">
+          <animateTransform attributeName="transform" type="rotate"
+            from="0 215 108" to="-360 215 108" dur="1.8s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="215" cy="108" r="4" fill="none" stroke="rgba(100,200,255,0.2)" stroke-width="1">
+          <animateTransform attributeName="transform" type="rotate"
+            from="0 215 108" to="360 215 108" dur="1.2s" repeatCount="indefinite"/>
+        </circle>
+      </g>
+    </svg>
+
+    <!-- Status bar -->
+    <div id="lock-status">
+      <div id="lock-phase-text">Ship approaching lock...</div>
+      <div id="lock-level-display">0.0 m</div>
+    </div>
+  </div>
+
+  <!-- Map bottom info panel -->
+  <div id="map-info">
+    <div id="info-section">Pacific Entrance</div>
+    <div id="info-stat">Day 1 · Anchor &amp; Wait</div>
+    <div id="info-desc">Ships queue in the Gulf of Panama. Average wait: 24–48 hrs.</div>
+  </div>
+</div>
+
+<!-- ── SCROLLING TEXT ── -->
+<div id="text-col">
+
+  <!-- C0: Pacific Approach -->
+  <div class="chapter" id="c0">
+    <div class="chap-inner">
+      <div class="chap-tag">Chapter 1 · Pacific Entrance</div>
+      <h2>The Queue Begins in the<br><strong>Gulf of Panama</strong></h2>
+      <p>Before a ship ever enters the canal, it waits. Sometimes for a day. Sometimes for a week. In the Gulf of Panama, dozens of vessels — container ships, bulk carriers, LNG tankers — ride at anchor, holding position for their assigned transit slot.</p>
+      <p>The Panama Canal Authority assigns each vessel a booking. The largest ships pay over $400,000 for a single transit. No ship moves until the pilots are ready, the locks are clear, and the tide is right.</p>
+      <div class="callout">
+        <span class="cnum">$400K+</span>
+        <span class="clbl">Average toll for a large Neo-Panamax container ship</span>
+      </div>
+      <p>Once cleared, two tugboats nudge the vessel into the approach channel at Balboa. The Pacific Ocean begins to fall away. The ship will not see it again for another 8 to 10 hours — and it will be a different ocean when it does.</p>
+    </div>
+  </div>
+
+  <!-- C1: Miraflores -->
+  <div class="chapter" id="c1">
+    <div class="chap-inner">
+      <div class="chap-tag">Chapter 2 · Miraflores Locks</div>
+      <h2>52 Million Gallons of Fresh Water,<br><strong>Per Ship</strong></h2>
+      <p>The Miraflores Locks are the first of three lock systems. Two chambers, each 1,000 feet long. Electric locomotives called <em>mulas</em> — mules — run on rails along the lock walls, guiding the ship by steel cables. The ship's engine is silent.</p>
+      <p>Water floods the chamber from below — no pumps, gravity only. In minutes, the ship rises 16.5 meters. The Pacific Ocean, now visible over the stern, is shrinking. The water used in each lock filling — 52 million gallons — flows through once and is gone, draining to sea.</p>
+      <div class="callout">
+        <span class="cnum">16.5 m</span>
+        <span class="clbl">Vertical lift in two Miraflores chambers</span>
+      </div>
+      <p>After Miraflores comes the single Pedro Miguel Lock, lifting ships a further 9 meters. The vessel is now 26 meters above sea level. From here, the terrain changes entirely.</p>
+    </div>
+  </div>
+
+  <!-- C2: Culebra Cut -->
+  <div class="chapter" id="c2">
+    <div class="chap-inner">
+      <div class="chap-tag">Chapter 3 · Culebra Cut</div>
+      <h2>Through the Mountain<br>They Refused to <strong>Go Around</strong></h2>
+      <p>The Culebra Cut — also called the Gaillard Cut — is 13 kilometers of canal sliced through the Continental Divide. Workers began digging in 1881. The French gave up after 22,000 deaths, mostly from malaria. The Americans returned in 1904 and finished in 1914.</p>
+      <p>At its narrowest, the Cut is 152 meters wide. A fully loaded Neo-Panamax vessel is 49 meters wide. The margins, measured in feet, are negotiated at walking speed, guided by pilot and radar.</p>
+      <div class="callout">
+        <span class="cnum">13 km</span>
+        <span class="clbl">Length of the Culebra Cut through the Continental Divide</span>
+      </div>
+      <p>The walls rise 90 meters on each side. Below the keel: 15 meters of fresh water. Above the bridge: sky and rock. Ships pass each other here in silence, close enough to read the names on hull markings.</p>
+    </div>
+  </div>
+
+  <!-- C3: Gatun Lake -->
+  <div class="chapter" id="c3">
+    <div class="chap-inner">
+      <div class="chap-tag">Chapter 4 · Gatun Lake</div>
+      <h2>Crossing an Artificial Sea<br><strong>26 Meters Above the Ocean</strong></h2>
+      <p>At Gamboa, the Cut opens. The walls fall away. Suddenly, the ship is crossing a vast inland lake — 425 square kilometers of fresh water, the largest artificial lake on Earth when it was created in 1913 by damming the Chagres River.</p>
+      <p>The transit across Gatun Lake takes about three hours. Islands dot the surface — they were hilltops before the valley was flooded. Tropical birds nest in the trees along the shoreline. The canal disappears into what looks like a nature reserve.</p>
+      <div class="callout">
+        <span class="cnum">425 km²</span>
+        <span class="clbl">Surface area of Gatun Lake — largest artificial lake when built</span>
+      </div>
+      <p>This lake is everything. It is the reservoir that makes the canal possible. Every transit consumes its water. Every drought threatens its function. The lake's water level, monitored continuously, determines how many ships can pass each day.</p>
+    </div>
+  </div>
+
+  <!-- C4: Gatun Locks -->
+  <div class="chapter" id="c4">
+    <div class="chap-inner">
+      <div class="chap-tag">Chapter 5 · Gatun Locks</div>
+      <h2>Three Steps Back Down<br><strong>to the Atlantic</strong></h2>
+      <p>At the northern end of Gatun Lake, the water narrows again and the lock chambers appear. Three chambers, each dropping the ship roughly 9 meters. The process takes about an hour. The water — 52 million gallons again — drains away into Limon Bay.</p>
+      <p>The gates are original 1914 steel, replaced in sections over a century. Each gate leaf weighs 730 tonnes. They open and close by hydraulic power in roughly two minutes. Nothing is rushed. Everything is engineered to the millimeter.</p>
+      <div class="callout">
+        <span class="cnum">3 × 9 m</span>
+        <span class="clbl">Three Gatun chambers, each dropping 9 meters to sea level</span>
+      </div>
+      <p>As the final gate swings open, something new appears: a different smell on the air. Salt. Humidity from the Caribbean. The Atlantic Ocean, which the ship has never seen before, is straight ahead through Limon Bay.</p>
+    </div>
+  </div>
+
+  <!-- C5: Atlantic Exit -->
+  <div class="chapter" id="c5">
+    <div class="chap-inner">
+      <div class="chap-tag">Chapter 6 · Atlantic Exit</div>
+      <h2><strong>7,800 Miles Saved.</strong><br>The Journey Ends at Colón.</h2>
+      <p>The pilot disembarks at Colón. The tugboats cast off. The ship accelerates into the Caribbean, heading for its next port — Rotterdam, or New York, or Shanghai. The canal is behind it. The Atlantic Ocean is ahead.</p>
+      <p>The alternative route — around Cape Horn at the southern tip of South America — is 7,800 miles longer. At 20 knots, that is 16 additional days of sailing, tens of thousands of dollars in fuel, and exposure to some of the most violent seas on Earth.</p>
+      <div class="callout">
+        <span class="cnum">7,800 mi</span>
+        <span class="clbl">Miles saved compared to the Cape Horn route</span>
+      </div>
+      <p>In 10 hours, a 300-meter ship carrying 24,000 containers has crossed a continent. That is what the canal does, 38 times a day, 365 days a year. It is the most consequential ditch ever dug.</p>
+    </div>
+  </div>
+
+  <!-- C6: Drought -->
+  <div class="chapter" id="c6">
+    <div class="chap-inner">
+      <div class="chap-tag">Chapter 7 · The 2024 Crisis</div>
+      <h2>When the Lake<br><strong>Began to Run Dry</strong></h2>
+      <p>In the second half of 2023, something alarming happened. El Niño reduced rainfall across the canal watershed by 40%. Gatun Lake, which feeds the locks, began to drop. By October 2023 it had fallen to 24.4 meters — nearly two meters below its operational optimum.</p>
+      <p>The Canal Authority responded by rationing. Daily transits were cut from a normal 36 to as low as 18 ships per day. Ships were ordered to reduce their draft. The waiting queues outside Balboa and Colón swelled to 160 vessels — a line stretching 100 miles out to sea.</p>
+      <div class="alert">
+        ⚠ At peak drought, a 3-week wait for transit slots cost the global shipping industry an estimated $700 million per month in delays and rerouting costs.
+      </div>
+      <p>Some shipping companies rerouted around Cape Horn for the first time in decades. Others took the longer route through the Suez Canal. The Panama Canal Authority lost an estimated $200 million per month in transit revenue. By mid-2024, rainfall returned. The lake recovered. But the vulnerability had been exposed.</p>
+      <div class="callout">
+        <span class="cnum">18 ships/day</span>
+        <span class="clbl">Drought minimum — down from a normal 36 transits per day</span>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end text-col -->
+</div><!-- end story -->
+
+<!-- ═══════════════ DATA ═══════════════ -->
+<section id="data-section">
+  <div class="section-hed">The Numbers</div>
+  <h2 class="section-title">A century of traffic, one year of crisis</h2>
+  <p class="section-sub">The 2023–24 drought left a visible scar on Panama Canal data. These charts show the canal's volume, water levels, revenue, and vessel mix — and the year the numbers broke.</p>
+  <div class="charts-grid">
+    <div class="chart-box">
+      <h3>Daily Ship Transits</h3>
+      <div class="chart-note">Average transits per day, 2020–2025. Drought visible in 2023–24.</div>
+      <div id="ch-transits" style="height:220px"></div>
+    </div>
+    <div class="chart-box">
+      <h3>Gatun Lake Water Level</h3>
+      <div class="chart-note">Meters above sea level. Operational minimum ~25.9m.</div>
+      <div id="ch-water" style="height:220px"></div>
+    </div>
+    <div class="chart-box">
+      <h3>Annual Canal Revenue</h3>
+      <div class="chart-note">USD billions. 2024 hit by drought-reduced traffic.</div>
+      <div id="ch-revenue" style="height:220px"></div>
+    </div>
+    <div class="chart-box">
+      <h3>Traffic by Vessel Type (2025)</h3>
+      <div class="chart-note">Share of total transits by ship category.</div>
+      <div id="ch-types" style="height:220px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ENDING ═══════════════ -->
+<section id="ending">
+  <div class="rule"></div>
+  <h2 style="font-size:clamp(28px,4vw,48px);font-weight:400;margin-bottom:22px;letter-spacing:-1px">The canal endures.</h2>
+  <p>More than 110 years after the first ship passed through in 1914, the Panama Canal remains the single most important artificial waterway on Earth — connecting economies, shortening voyages, and proving that water, when engineered carefully, can move mountains of trade.</p>
+  <div class="end-stats">
+    <div class="estat"><span class="eval">1914</span><span class="elbl">Year opened</span></div>
+    <div class="estat"><span class="eval">1M+</span><span class="elbl">Ships since opening</span></div>
+    <div class="estat"><span class="eval">$4.4B</span><span class="elbl">Revenue (2023)</span></div>
+    <div class="estat"><span class="eval">5%</span><span class="elbl">Of global trade</span></div>
+  </div>
+</section>
+
+<script>
+/* ════════════════════════════════════════════
+   DATA
+════════════════════════════════════════════ */
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+// Daily transits per month 2020-2025 (approx)
+const years = {
+  2020:[33,34,28,28,30,32,33,33,34,34,33,33],
+  2021:[34,33,35,34,34,35,35,36,35,35,34,35],
+  2022:[36,35,36,35,35,36,36,36,36,36,35,35],
+  2023:[36,36,36,35,34,33,31,28,26,24,22,20],
+  2024:[19,20,21,23,25,27,29,30,32,33,34,35],
+  2025:[35,36,36,36,36,null,null,null,null,null,null,null]
+};
+
+// Gatun Lake water level (m) 2022-2025
+const waterLevel = {
+  2022:[27.1,27.3,27.2,26.8,26.5,26.3,26.6,26.9,27.2,27.4,27.3,27.1],
+  2023:[26.9,26.7,26.5,26.2,25.8,25.3,24.9,24.6,24.4,24.5,24.6,24.7],
+  2024:[24.8,25.0,25.4,25.8,26.1,26.4,26.6,26.8,27.0,27.1,27.2,27.3],
+  2025:[27.1,27.2,27.3,27.2,27.1,null,null,null,null,null,null,null]
+};
+
+/* ════════════════════════════════════════════
+   SHIP ANIMATION
+════════════════════════════════════════════ */
+// Waypoints along the canal path (y from 628 = Pacific to 68 = Atlantic)
+// In SVG coordinates where north=top, south=bottom
+const waypoints = [
+  {x:215, y:635},  // 0: Pacific entrance (c0 start)
+  {x:215, y:615},  // 1: Balboa approach
+  {x:215, y:600},  // 2: approaching Miraflores (c1 start)
+  {x:215, y:575},  // 3: Miraflores Lock 1
+  {x:215, y:555},  // 4: Miraflores Lock 2 (c1)
+  {x:215, y:505},  // 5: Pedro Miguel Lock (c2 start)
+  {x:215, y:462},  // 6: Culebra Cut mid
+  {x:214, y:432},  // 7: Culebra Cut north
+  {x:215, y:415},  // 8: Gamboa / Lake entrance (c3 start)
+  {x:222, y:390},  // 9: Gatun Lake south
+  {x:240, y:355},  // 10: Gatun Lake
+  {x:255, y:315},  // 11: Gatun Lake center
+  {x:245, y:278},  // 12: Gatun Lake north
+  {x:220, y:248},  // 13: Lake exit / Gatun Locks approach (c4 start)
+  {x:215, y:180},  // 14: Gatun Locks
+  {x:215, y:140},  // 15: Gatun Locks exit
+  {x:215, y:108},  // 16: Limon Bay (c5 start)
+  {x:215, y:78},   // 17: Atlantic entrance
+  {x:215, y:58},   // 18: Caribbean exit
+];
+
+// Which waypoint index each chapter "centers" on
+const chapterFocus = {
+  c0:[0,2],   // approach
+  c1:[2,5],   // miraflores/pedro
+  c2:[5,8],   // culebra
+  c3:[8,13],  // gatun lake
+  c4:[13,16], // gatun locks
+  c5:[16,18], // atlantic
+  c6:[8,13],  // drought (back to lake, special overlay)
+};
+
+let shipProgress = 0; // 0 to waypoints.length-1
+
+function lerp(a,b,t){return a+(b-a)*t}
+
+function setShipAt(progress){
+  const clamped = Math.max(0, Math.min(waypoints.length-1-0.001, progress));
+  const idx = Math.floor(clamped);
+  const frac = clamped - idx;
+  const p0 = waypoints[idx];
+  const p1 = waypoints[Math.min(idx+1, waypoints.length-1)];
+  const x = lerp(p0.x, p1.x, frac);
+  const y = lerp(p0.y, p1.y, frac);
+
+  // angle
+  const dx = p1.x - p0.x;
+  const dy = p1.y - p0.y;
+  const angle = Math.atan2(dx, -dy) * 180 / Math.PI; // ship points up by default
+
+  document.getElementById('ship-group').setAttribute('transform',
+    `translate(${x},${y}) rotate(${angle})`);
+  document.getElementById('ship-glow').setAttribute('cx', x);
+  document.getElementById('ship-glow').setAttribute('cy', y);
+
+  // move highlight ring
+  const hr = document.getElementById('highlight-ring');
+  const hd = document.getElementById('highlight-dot');
+  hr.setAttribute('cx', x); hr.setAttribute('cy', y);
+  hd.setAttribute('cx', x); hd.setAttribute('cy', y);
+  // update animateTransform from point
+  hr.querySelector('animateTransform').setAttribute('from', `0 ${x} ${y}`);
+  hr.querySelector('animateTransform').setAttribute('to',   `360 ${x} ${y}`);
+}
+
+/* ════════════════════════════════════════════
+   SCENE STATE per chapter
+════════════════════════════════════════════ */
+const sceneData = {
+  c0:{ section:'Pacific Entrance', stat:'Day 1 · Queue & Wait', desc:'Ships queue in Gulf of Panama. Average wait: 24–48 hrs before transit slot.', progress:[0,2] },
+  c1:{ section:'Miraflores + Pedro Miguel', stat:'+26 m in 3 chambers', desc:'Gravity-fed locks lift the ship 26 meters above sea level using 52M gallons of fresh water.', progress:[2,5] },
+  c2:{ section:'Culebra Cut', stat:'13 km · 152 m wide', desc:'The narrowest passage. Cut through the Continental Divide at walking speed.', progress:[5,8] },
+  c3:{ section:'Gatun Lake', stat:'3-hr crossing · 26 m up', desc:'425 km² of artificial lake — the reservoir that powers every lock transit.', progress:[8,13] },
+  c4:{ section:'Gatun Locks', stat:'−26 m in 3 chambers', desc:'Three chambers lower the ship back to Atlantic sea level in about 60 minutes.', progress:[13,16] },
+  c5:{ section:'Atlantic Exit · Colón', stat:'7,800 miles saved', desc:'The ship emerges into the Caribbean. Cape Horn route avoided entirely.', progress:[16,18] },
+  c6:{ section:'2024 Drought Crisis', stat:'18 ships/day (was 36)', desc:'El Niño dropped lake 1.6m. Authority halved transits. Queues hit 160 ships.', progress:[8,13] },
+};
+
+function showHighlights(chapId){
+  // reset all highlights
+  ['hl-gatun-locks','hl-lake','hl-culebra','hl-pedro','hl-miraflores'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el){ el.style.opacity='0'; }
+  });
+  document.getElementById('drought-overlay').style.opacity='0';
+  document.getElementById('drought-lake').style.opacity='0';
+  document.getElementById('drought-label').style.opacity='0';
+
+  if(chapId==='c1'){
+    const el=document.getElementById('hl-miraflores'); if(el) el.style.opacity='1';
+    const ep=document.getElementById('hl-pedro'); if(ep) ep.style.opacity='1';
+  } else if(chapId==='c2'){
+    const el=document.getElementById('hl-culebra'); if(el) el.style.opacity='1';
+  } else if(chapId==='c3'){
+    const el=document.getElementById('hl-lake'); if(el) el.style.opacity='1';
+  } else if(chapId==='c4'){
+    const el=document.getElementById('hl-gatun-locks'); if(el) el.style.opacity='1';
+  } else if(chapId==='c6'){
+    const el=document.getElementById('hl-lake'); if(el) el.style.opacity='1';
+    document.getElementById('drought-overlay').style.opacity='0.15';
+    document.getElementById('drought-lake').style.opacity='0.7';
+    document.getElementById('drought-label').style.opacity='1';
+  }
+}
+
+/* ════════════════════════════════════════════
+   INFO PANEL UPDATE
+════════════════════════════════════════════ */
+function updateInfo(chapId){
+  const d = sceneData[chapId];
+  if(!d) return;
+  document.getElementById('info-section').textContent = d.section;
+  document.getElementById('info-stat').textContent = d.stat;
+  document.getElementById('info-desc').textContent = d.desc;
+}
+
+/* smooth move to waypoint index, optional callback */
+function animateShipTo(target, duration, cb){
+  const startProg = shipProgress;
+  const startTime = performance.now();
+  function step(now){
+    const t = Math.min((now-startTime)/duration,1);
+    const ease = 1-Math.pow(1-t,3);
+    shipProgress = startProg+(target-startProg)*ease;
+    setShipAt(shipProgress);
+    if(t<1) requestAnimationFrame(step);
+    else if(cb) cb();
+  }
+  requestAnimationFrame(step);
+}
+
+function animateShipToChapter(chapId){
+  /* lock chapters handled by triggerLock */
+  if(chapId==='c1'||chapId==='c4'){ triggerLock(chapId); return; }
+  const d=sceneData[chapId];
+  if(!d) return;
+  const [s,e]=d.progress;
+  animateShipTo((s+e)/2, 1200);
+}
+
+/* ════════════════════════════════════════════
+   LOCK ANIMATOR
+════════════════════════════════════════════ */
+class LockAnimator{
+  constructor(){
+    this.panel   = document.getElementById('lock-panel');
+    this.waterEl = document.getElementById('lk-water');
+    this.shineEl = document.getElementById('lk-shine');
+    this.shipEl  = document.getElementById('lk-ship');
+    this.gateR   = document.getElementById('lk-gate-rear');
+    this.gateF   = document.getElementById('lk-gate-front');
+    this.phaseEl = document.getElementById('lock-phase-text');
+    this.levelEl = document.getElementById('lock-level-display');
+    this.chamLbl = document.getElementById('lock-chamber-label');
+    this.bubblesEl = document.getElementById('lk-bubbles');
+    this.drainEl   = document.getElementById('lk-drain');
+    this.rafId   = null;
+    this.active  = false;
+    // y-coordinates in SVG: low water = 82, high water = 16
+    this.LOW  = 82;
+    this.HIGH = 16;
+    this.FLOOR= 112;
+  }
+
+  /* ─── public entry ─── */
+  start(ascending, name, numChambers, totalMeters, onDone){
+    this.ascending   = ascending;
+    this.numChambers = numChambers;
+    this.totalMeters = totalMeters;
+    this.mPerChamber = totalMeters / numChambers;
+    this.pxRange     = this.LOW - this.HIGH;          // 66px total
+    this.pxPerChamber= this.pxRange / numChambers;
+    this.onDone      = onDone;
+    this.active      = true;
+    this.chamberIdx  = 0;
+    this.metersAccum = 0;
+
+    document.getElementById('lock-name').textContent = name;
+    document.getElementById('lock-dir').textContent  = ascending ? '↑ Ascending' : '↓ Descending';
+
+    /* initial water position */
+    this._initWater = ascending ? this.LOW : this.HIGH;
+    this._setWater(this._initWater);
+
+    /* ship off-screen */
+    this.shipX = -420;
+    this._setShip(this.shipX, this._initWater);
+
+    /* gates: rear OPEN (ship can enter), front CLOSED */
+    this._setGate(this.gateR, true);
+    this._setGate(this.gateF, false);
+
+    this.panel.classList.add('visible');
+    setTimeout(()=>this._runChamber(), 350);
+  }
+
+  cancel(){
+    this.active = false;
+    if(this.rafId) cancelAnimationFrame(this.rafId);
+    this.panel.classList.remove('visible');
+    this.bubblesEl.style.opacity='0';
+    this.drainEl.style.opacity='0';
+  }
+
+  /* ─── chamber cycle ─── */
+  _runChamber(){
+    if(!this.active) return;
+    const idx = this.chamberIdx;
+    const asc = this.ascending;
+
+    /* water Y levels for this chamber */
+    const startY = asc
+      ? this.LOW  - idx * this.pxPerChamber
+      : this.HIGH + idx * this.pxPerChamber;
+    const endY   = asc
+      ? startY - this.pxPerChamber
+      : startY + this.pxPerChamber;
+
+    this._setChamberLabel(idx+1, this.numChambers);
+    this._setWater(startY);
+    this._setShip(-420, startY);   /* ship off-left */
+    this._setGate(this.gateR, true);
+    this._setGate(this.gateF, false);
+    this._setPhase('Ship approaching lock chamber...');
+    this.levelEl.textContent = '0.0 m';
+
+    /* PHASE 0 — ship enters */
+    this._animate(1400, t=>1-Math.pow(1-t,3), e=>{
+      this._setShip(-420 + 420*e, startY);
+    }, ()=>{
+      this._setShip(0, startY);
+
+      /* PHASE 1 — rear gate closes */
+      this._setPhase('Rear gates closing...');
+      this._animGate(this.gateR, false, 900, ()=>{
+
+        /* short pause */
+        setTimeout(()=>{
+          /* PHASE 2 — water level changes */
+          const action = asc ? 'Flooding chamber — water rising...'
+                              : 'Draining chamber — water falling...';
+          this._setPhase(action);
+          this.bubblesEl.style.opacity = asc ? '1' : '0';
+          this.drainEl.style.opacity   = asc ? '0' : '1';
+
+          this._animate(4800, t=>{
+            /* ease: slow start + slow finish (hydraulic feel) */
+            return t<0.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
+          }, e=>{
+            const curY = startY + (endY - startY)*e;
+            this._setWater(curY);
+            this._setShip(0, curY);
+            const m = this.mPerChamber * e;
+            this.metersAccum = idx*this.mPerChamber + m;
+            const sign = asc ? '+' : '-';
+            this.levelEl.textContent = sign + this.metersAccum.toFixed(1) + ' m';
+          }, ()=>{
+            this.bubblesEl.style.opacity = '0';
+            this.drainEl.style.opacity   = '0';
+            this._setWater(endY);
+            this._setShip(0, endY);
+
+            /* PHASE 3 — front gate opens */
+            setTimeout(()=>{
+              this._setPhase('Front gates opening...');
+              this._animGate(this.gateF, true, 900, ()=>{
+
+                /* PHASE 4 — ship exits */
+                setTimeout(()=>{
+                  const isLast = idx === this.numChambers-1;
+                  this._setPhase(isLast ? 'Exiting lock system...'
+                                        : 'Entering next chamber...');
+                  this._animate(1400, t=>t*t*(3-2*t), e=>{
+                    this._setShip(420*e, endY);
+                  }, ()=>{
+                    this.chamberIdx++;
+                    if(this.chamberIdx < this.numChambers){
+                      /* reset gates for next chamber */
+                      this._setGate(this.gateR, true);
+                      this._setGate(this.gateF, false);
+                      setTimeout(()=>this._runChamber(), 500);
+                    } else {
+                      /* ALL DONE */
+                      const sign = asc ? '+' : '-';
+                      this._setPhase('Lock transit complete ✓');
+                      this.levelEl.textContent = sign + this.totalMeters.toFixed(1) + ' m total';
+                      setTimeout(()=>{
+                        this.panel.classList.remove('visible');
+                        this.active = false;
+                        if(this.onDone) this.onDone();
+                      }, 1400);
+                    }
+                  });
+                }, 350);
+              });
+            }, 500);
+          });
+        }, 450);
+      });
+    });
+  }
+
+  /* ─── helpers ─── */
+  _setWater(y){
+    this.waterEl.setAttribute('y', y);
+    this.waterEl.setAttribute('height', this.FLOOR - y);
+    this.shineEl.setAttribute('y', y);
+    /* ripples follow surface */
+    ['lk-rip1','lk-rip2','lk-rip3'].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el){ el.setAttribute('y1',y); el.setAttribute('y2',y); }
+    });
+    /* level line */
+    const ll=document.getElementById('lk-level-line');
+    const lt=document.getElementById('lk-level-text');
+    if(ll){ ll.setAttribute('y1',y); ll.setAttribute('y2',y); }
+    if(lt){ lt.setAttribute('y', y+3); }
+  }
+
+  _setShip(x, waterY){
+    /* ship bottom (local y=0) sits at waterY */
+    this.shipEl.setAttribute('transform', `translate(${x},${waterY})`);
+    /* move mula tops with ship X */
+    const clampX = Math.max(34, Math.min(364, x));
+    const t1x = clampX + 60;  const t2x = clampX + 220;
+    const b1x = clampX + 50;  const b2x = clampX + 215;
+    document.getElementById('lk-mula-t1').setAttribute('transform',`translate(${Math.max(34,Math.min(330,t1x))},0)`);
+    document.getElementById('lk-mula-t2').setAttribute('transform',`translate(${Math.max(34,Math.min(330,t2x))},0)`);
+    document.getElementById('lk-mula-b1').setAttribute('transform',`translate(${Math.max(34,Math.min(330,b1x))},105)`);
+    document.getElementById('lk-mula-b2').setAttribute('transform',`translate(${Math.max(34,Math.min(330,b2x))},105)`);
+  }
+
+  _setGate(gateEl, open){
+    const isRear = gateEl.id === 'lk-gate-rear';
+    gateEl.style.transition = '';
+    gateEl.setAttribute('transform',
+      open ? `translate(${isRear?-38:38},0)` : 'translate(0,0)');
+  }
+
+  _animGate(gateEl, toOpen, dur, cb){
+    const isRear = gateEl.id === 'lk-gate-rear';
+    const sign   = isRear ? -1 : 1;
+    const fromTx = toOpen ? 0        : sign*38;
+    const toTx   = toOpen ? sign*38  : 0;
+    this._animate(dur, t=>t*t*(3-2*t), e=>{
+      gateEl.setAttribute('transform',`translate(${fromTx+(toTx-fromTx)*e},0)`);
+    }, cb);
+  }
+
+  _animate(duration, easeFn, tickFn, doneFn){
+    if(!this.active) return;
+    const start = performance.now();
+    const step  = now=>{
+      if(!this.active) return;
+      const t = Math.min((now-start)/duration, 1);
+      const e = easeFn(t);
+      tickFn(e);
+      if(t<1) this.rafId = requestAnimationFrame(step);
+      else if(doneFn) doneFn();
+    };
+    this.rafId = requestAnimationFrame(step);
+  }
+
+  _setPhase(txt){ if(this.phaseEl) this.phaseEl.textContent=txt; }
+
+  _setChamberLabel(cur, total){
+    if(this.chamLbl) this.chamLbl.textContent=`Chamber ${cur} of ${total}`;
+  }
+}
+
+/* ─── singleton + trigger ─── */
+const lockAnim = new LockAnimator();
+
+function triggerLock(chapId){
+  if(chapId==='c1'){
+    /* move main SVG ship to Miraflores entrance first */
+    animateShipTo(2.2, 900, ()=>{
+      lockAnim.start(
+        true,                   /* ascending */
+        'MIRAFLORES + PEDRO MIGUEL',
+        3,                      /* 3 chambers: Miraflores ×2 + Pedro Miguel ×1 */
+        26,                     /* +26m total */
+        ()=>{ animateShipTo(5.5, 800); } /* resume after locks */
+      );
+    });
+  } else if(chapId==='c4'){
+    animateShipTo(13.5, 900, ()=>{
+      lockAnim.start(
+        false,                  /* descending */
+        'GATUN LOCKS',
+        3,                      /* 3 chambers */
+        26,                     /* −26m total */
+        ()=>{ animateShipTo(15.5, 800); }
+      );
+    });
+  }
+}
+
+/* ════════════════════════════════════════════
+   SCROLL & INTERSECTION
+════════════════════════════════════════════ */
+const chapters = ['c0','c1','c2','c3','c4','c5','c6'];
+let currentChap = null;
+
+const navDots = document.querySelectorAll('.ndot');
+function setNav(idx){
+  navDots.forEach((d,i)=>d.classList.toggle('on', i===idx));
+}
+
+const io = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(!e.isIntersecting) return;
+    const id = e.target.id;
+    e.target.querySelector('.chap-inner').classList.add('vis');
+    if(id !== currentChap){
+      currentChap = id;
+      const idx = chapters.indexOf(id);
+      setNav(idx+1);
+      updateInfo(id);
+      /* cancel any running lock animation if user scrolls away */
+      if(lockAnim.active && id!=='c1' && id!=='c4') lockAnim.cancel();
+      animateShipToChapter(id);
+      showHighlights(id);
+    }
+  });
+},{threshold:0.45});
+
+chapters.forEach(id=>{
+  const el=document.getElementById(id);
+  if(el) io.observe(el);
+});
+
+// Hero intersection
+const heroObs = new IntersectionObserver(entries=>{
+  if(entries[0].isIntersecting) setNav(0);
+},{threshold:0.5});
+heroObs.observe(document.getElementById('hero'));
+
+// Scroll progress
+window.addEventListener('scroll',()=>{
+  const total=document.body.scrollHeight-window.innerHeight;
+  document.getElementById('progress').style.width=(window.scrollY/total*100)+'%';
+});
+
+// Nav dot clicks
+const targets=['hero','c0','c1','c2','c3','c4','c5','c6'];
+navDots.forEach((dot,i)=>{
+  dot.addEventListener('click',()=>{
+    document.getElementById(targets[i])?.scrollIntoView({behavior:'smooth'});
+  });
+});
+
+// Init ship position
+setShipAt(1);
+document.getElementById('highlight-ring').style.opacity='0.7';
+document.getElementById('highlight-dot').style.opacity='0.5';
+
+/* ════════════════════════════════════════════
+   PLOTLY CHARTS
+════════════════════════════════════════════ */
+const pBase = {
+  paper_bgcolor:'transparent',
+  plot_bgcolor:'transparent',
+  font:{family:"'Segoe UI',sans-serif",color:'rgba(255,255,255,0.45)',size:10},
+  margin:{t:8,b:36,l:42,r:12},
+  hovermode:'x unified',
+  hoverlabel:{bgcolor:'#0d1f3c',bordercolor:'rgba(255,255,255,0.15)',font:{color:'white',size:11}}
+};
+const pCfg={displayModeBar:false,responsive:true};
+const xGrid={showgrid:false,zeroline:false,color:'rgba(255,255,255,0.2)'};
+const yGrid={showgrid:true,gridcolor:'rgba(255,255,255,0.06)',zeroline:false,color:'rgba(255,255,255,0.2)'};
+
+// Build flat series for transits chart (one trace per year)
+const colors2={'2020':'rgba(255,255,255,0.15)','2021':'rgba(255,255,255,0.2)',
+               '2022':'rgba(255,255,255,0.25)','2023':'#e05540','2024':'#f0c040','2025':'#4dd9c4'};
+
+const xLabels=[];
+const transitVals=[];
+const transitColors=[];
+['2020','2021','2022','2023','2024','2025'].forEach(yr=>{
+  years[yr].forEach((v,i)=>{
+    if(v===null) return;
+    xLabels.push(yr+'-'+months[i]);
+    transitVals.push(v);
+    transitColors.push(colors2[yr]);
+  });
+});
+
+Plotly.newPlot('ch-transits',[{
+  type:'bar', x:xLabels, y:transitVals,
+  marker:{color:transitColors},
+  hovertemplate:'%{x}: <b>%{y}</b> ships/day<extra></extra>'
+}],{
+  ...pBase,
+  xaxis:{...xGrid,
+    tickvals:['2020-Jan','2021-Jan','2022-Jan','2023-Jan','2024-Jan','2025-Jan'],
+    ticktext:['2020','2021','2022','2023','2024','2025']
+  },
+  yaxis:{...yGrid,range:[0,42]},
+  shapes:[{
+    type:'line',x0:'2023-Jun',x1:'2023-Jun',y0:0,y1:42,xref:'x',yref:'y',
+    line:{color:'rgba(224,85,64,0.4)',width:1,dash:'dot'}
+  },{
+    type:'line',x0:0,x1:1,y0:18,y1:18,xref:'paper',yref:'y',
+    line:{color:'rgba(224,85,64,0.3)',width:1,dash:'dot'}
+  }],
+  annotations:[{
+    x:'2023-Sep',y:22,text:'Drought minimum',
+    showarrow:false,font:{color:'#e05540',size:9},xanchor:'left'
+  }]
+},pCfg);
+
+// Water level chart
+const wLabels=[],wVals2022=[],wVals2023=[],wVals2024=[],wVals2025=[];
+months.forEach((m,i)=>{
+  wLabels.push(m);
+  wVals2022.push(waterLevel['2022'][i]);
+  wVals2023.push(waterLevel['2023'][i]);
+  wVals2024.push(waterLevel['2024'][i]);
+  wVals2025.push(waterLevel['2025'][i]);
+});
+
+Plotly.newPlot('ch-water',[
+  {type:'scatter',mode:'lines',x:months,y:wVals2022,name:'2022',
+   line:{color:'rgba(255,255,255,0.2)',width:1.5,shape:'spline'},
+   hovertemplate:'2022 %{x}: %{y}m<extra></extra>'},
+  {type:'scatter',mode:'lines',x:months,y:wVals2024,name:'2024',
+   line:{color:'#f0c040',width:1.5,shape:'spline'},
+   hovertemplate:'2024 %{x}: %{y}m<extra></extra>'},
+  {type:'scatter',mode:'lines',x:months,y:wVals2023,name:'2023 (drought)',
+   line:{color:'#e05540',width:2.5,shape:'spline'},
+   fill:'tozeroy',fillcolor:'rgba(224,85,64,0.06)',
+   hovertemplate:'2023 %{x}: %{y}m<extra></extra>'},
+],{
+  ...pBase,
+  xaxis:{...xGrid},
+  yaxis:{...yGrid,range:[24,28],ticksuffix:'m'},
+  legend:{orientation:'h',y:1.1,x:0,font:{size:10}},
+  shapes:[{
+    type:'line',x0:0,x1:1,y0:25.9,y1:25.9,xref:'paper',yref:'y',
+    line:{color:'rgba(224,85,64,0.4)',width:1,dash:'dot'}
+  }],
+  annotations:[{x:'Dec',y:25.95,text:'min threshold',showarrow:false,
+    font:{color:'#e05540',size:9},xanchor:'right'}]
+},pCfg);
+
+// Revenue
+Plotly.newPlot('ch-revenue',[{
+  type:'bar',
+  x:['2020','2021','2022','2023','2024','2025*'],
+  y:[2.5,3.1,3.9,4.4,3.2,4.1],
+  marker:{
+    color:['rgba(255,255,255,0.2)','rgba(255,255,255,0.25)','rgba(255,255,255,0.3)',
+           '#4dd9c4','#e05540','#4dd9c4'],
+    line:{width:0}
+  },
+  text:['$2.5B','$3.1B','$3.9B','$4.4B','$3.2B','$4.1B*'],
+  textposition:'outside',textfont:{color:'rgba(255,255,255,0.5)',size:9},
+  hovertemplate:'%{x}: <b>%{text}</b><extra></extra>'
+}],{
+  ...pBase,
+  xaxis:{...xGrid},
+  yaxis:{...yGrid,tickprefix:'$',ticksuffix:'B',range:[0,5.2]},
+  annotations:[{x:'2024',y:3.4,text:'Drought year',showarrow:false,
+    font:{color:'#e05540',size:9},xanchor:'center'}]
+},pCfg);
+
+// Traffic by type (donut)
+Plotly.newPlot('ch-types',[{
+  type:'pie',
+  labels:['Container','Dry Bulk','Tankers','LNG/LPG','Vehicles','Other'],
+  values:[35,20,18,12,8,7],
+  hole:0.52,
+  marker:{
+    colors:['#4dd9c4','#f0c040','#1666a8','#e05540','rgba(255,255,255,0.3)','rgba(255,255,255,0.15)'],
+    line:{color:'transparent',width:2}
+  },
+  textinfo:'label+percent',
+  textfont:{color:'rgba(255,255,255,0.7)',size:9},
+  hovertemplate:'%{label}: %{value}%<extra></extra>'
+}],{
+  ...pBase,
+  margin:{t:10,b:10,l:10,r:10},
+  showlegend:false,
+  annotations:[{text:'<b>2025</b><br>Transit<br>Mix',x:0.5,y:0.5,
+    xanchor:'center',yanchor:'middle',showarrow:false,
+    font:{color:'white',size:11}}]
+},pCfg);
+</script>
+</body>
+</html>
